@@ -21,9 +21,9 @@ async def test_speaks_in_sentences(robot, ollama):
 
 async def test_moves_and_learns_that_he_arrived(robot, ollama):
     ollama.script = [[text("Going."), call("go_to", room="Kitchen")], [text("On my way.")], [text("In the kitchen.")]]
-    robot.hear("Go to the kitchen")
+    robot.hear("Go and see if the kitchen is empty")
     await until(lambda: robot.body.room == "kitchen" and len(robot.interface.said) == 2)
-    robot.hear("Where are you")
+    robot.hear("Did you get there")
     await until(lambda: len(ollama.requests) == 3)
     assert "Arrived in the kitchen" in last_words(ollama)
 
@@ -135,3 +135,26 @@ async def test_unusable_model_is_explained(robot, ollama):
     await until(lambda: robot.interface.said)
     assert "cannot use tools" in robot.interface.said[0]
     assert ollama.requests == []
+
+
+async def test_simple_commands_do_not_need_the_model(robot, ollama):
+    robot.hear("K9, please go to the living room.")
+    robot.hear("Where are you?")
+    robot.hear("Follow me")
+    await until(lambda: len(robot.interface.said) == 3)
+    assert robot.interface.said[0] == "Moving to the living room."
+    assert robot.interface.said[2] == "Following you."
+    assert ollama.requests == []
+    robot.hear("Go to the kitchen and tell me a joke")
+    robot.hear("Go to the moon")
+    await until(lambda: len(ollama.requests) == 2)
+    assert "Following you" in ollama.requests[0]["messages"][-1]["content"]
+
+
+async def test_a_simple_command_is_not_a_yes(robot, ollama):
+    await draft(robot, ollama)
+    robot.hear("Follow me")
+    await until(lambda: robot.interface.said[-1] == "Following you.")
+    robot.hear("yes")
+    await until(lambda: len(ollama.requests) == 2)
+    assert robot.sent == []

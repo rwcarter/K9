@@ -13,6 +13,8 @@ Notify = Callable[[str, bool], None]
 
 
 class Body(Protocol):
+    @property
+    def moving(self) -> bool: ...
     def state(self) -> str: ...
     def go_to(self, room: str) -> str: ...
     def follow(self, person: str) -> str: ...
@@ -36,6 +38,10 @@ class SimulatedBody:
         self._notify = notify
         self._motion: asyncio.Task[None] | None = None
         self._warned = False
+
+    @property
+    def moving(self) -> bool:
+        return self._motion is not None and not self._motion.done()
 
     def state(self) -> str:
         return f"in the {self.room}, {self.activity}, battery {self.battery:.0f} percent"

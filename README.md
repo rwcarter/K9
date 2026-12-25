@@ -31,6 +31,26 @@ ask for it, and only after he has read out what would be sent and you have said 
 The model needs about 4 GB of graphics memory. With 12 GB or more, try `qwen3.5:9b`: pull it, then change `model` under
 `[local]`. It also runs without a graphics card, only slower. The first voice start downloads about 200 MB.
 
+### Running him on a small box, with the model on another PC
+
+A small computer without a graphics card, such as an N100 box, can do the listening, speaking and moving, but the model
+will be slow on it. If another PC at home has a graphics card, let that one do the thinking:
+
+1. On the PC with the graphics card, do step 2 above. Then run `setx OLLAMA_HOST 0.0.0.0`, quit and reopen Ollama, and
+   allow it on private networks when Windows Firewall asks. Never allow public networks or forward the port on your
+   router: Ollama has no password, so anyone who can reach it can use it.
+2. Find that PC's address with `ipconfig` (the IPv4 address, such as 192.168.1.20). Reserve it in your router so that it
+   does not change.
+3. On the small box, do steps 1 and 3 without Ollama, and set `url = "http://192.168.1.20:11434"` under `[local]`.
+
+What you say to him then crosses your home network unencrypted, but does not leave the house. The other PC must be awake
+for conversation. Without it he still answers to "stop" and to simple commands such as "go to the kitchen", "follow me"
+and "where are you", which never use the model.
+
+If you control the box with Remote Desktop and its microphone and speaker are plugged into the box itself, open Remote
+Desktop's settings before connecting, then Local Resources, Remote audio, Settings, and choose "Play on remote computer".
+Otherwise the sound goes to the PC you are sitting at.
+
 ### For questions to Claude and projects
 
 Get an API key at https://platform.claude.com, set a monthly spending limit there, and add the key as
@@ -73,6 +93,7 @@ home network, and models that Ollama runs in its cloud are refused. Ollama itsel
 | File | Job |
 | --- | --- |
 | `app.py` | Decides who gets each thing that is heard |
+| `quick.py` | Simple commands, done without the model |
 | `mind.py`, `local.py` | Conversation, with the local model |
 | `tools.py` | Everything he can do |
 | `gate.py` | Holds anything bound for outside until you say yes |

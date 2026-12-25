@@ -12,7 +12,7 @@ from collections.abc import Callable, Coroutine
 from pathlib import Path
 from typing import Any, Protocol
 
-from . import claude
+from . import claude, quick
 from .body import SimulatedBody
 from .config import Config, load
 from .gate import Gate, Proposal
@@ -47,6 +47,7 @@ class Robot:
         model: LocalModel | None = None,
         messenger: Messenger | None = None,
     ) -> None:
+        self.config = config
         self.interface = interface
         self.names = [config.robot.name, *config.robot.name_aliases]
         self.model = model or LocalModel(config.local)
@@ -150,6 +151,11 @@ class Robot:
                 f"You had asked: {proposal.question!r} Your owner did not say yes, so nothing was sent. They said this "
                 "instead. If they want a change, prepare it again with the change."
             )
+        done = quick.respond(words, self.names, self.config.robot.owner, self.config.body.rooms, self.body)
+        if done is not None:
+            self.mind.note(f"Your owner said {words!r}. You did it at once and said {done!r}")
+            await self._say_all(done)
+            return
         try:
             async with contextlib.aclosing(self.mind.hear(words)) as spoken:
                 async for sentence in spoken:
