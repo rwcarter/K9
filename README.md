@@ -31,10 +31,13 @@ ask for it, and only after he has read out what would be sent and you have said 
 The model needs about 4 GB of graphics memory. With 12 GB or more, try `qwen3.5:9b`: pull it, then change `model` under
 `[local]`. It also runs without a graphics card, only slower. The first voice start downloads about 200 MB.
 
-### Running him on a small box, with the model on another PC
+### Using a small always-on box as his home base
 
-A small computer without a graphics card, such as an N100 box, can do the listening, speaking and moving, but the model
-will be slow on it. If another PC at home has a graphics card, let that one do the thinking:
+A small plugged-in computer, such as an N100 box, can stay on all day and run this program: his memory, email, projects
+and, for now, his voice. It is not the computer inside the robot. That one comes later and will handle the microphone,
+speaker, motors and stop button; the link between the two is not built yet.
+
+Without a graphics card, the model will be slow on the box. If another PC at home has a graphics card, let that one do the thinking:
 
 1. On the PC with the graphics card, do step 2 above. Then run `setx OLLAMA_HOST 0.0.0.0`, quit and reopen Ollama, and
    allow it on private networks when Windows Firewall asks. Never allow public networks or forward the port on your
