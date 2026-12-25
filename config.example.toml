@@ -1,0 +1,40 @@
+# Copy this file to config.toml and edit it. config.toml is not committed.
+
+[robot]
+name = "Rivet"          # Also the word he listens for in voice mode.
+owner = "boss"          # What he calls you.
+# Other spellings speech recognition produces for the name, if any.
+name_aliases = ["rivit", "rivets", "ribbit"]
+
+[models]
+chat = "claude-haiku-5-5"      # Everyday talk. Fast.
+deep = "claude-opus-5-6"       # Hard questions and web lookups.
+project = "claude-opus-5-6"    # Background projects.
+
+[projects]
+root = "~/robot-projects"      # Each project gets its own folder in here.
+max_budget_usd = 3.00          # Estimated spend limit per run.
+max_turns = 80
+max_running = 2
+
+[body]
+rooms = ["study", "kitchen", "hall", "living room"]
+start_room = "study"
+seconds_per_room = 4
+
+[messages]
+service = "dry-run"            # Practice mode: nothing leaves the PC.
+confirm_seconds = 60           # An unanswered message is thrown away after this.
+
+# One line per person he may message.
+[contacts]
+# Sam = "sam@example.com"
+
+[voice]
+speech_model = "base.en"       # tiny.en is faster, small.en is more accurate.
+voice = "en_GB-alan-medium"    # Any Piper voice name.
+robot_effect = 0.35            # 0 is a natural voice, 1 is very metallic.
+follow_up_seconds = 8          # After he speaks, reply without saying his name.
+headphones = false             # true lets "stop" be heard while he is talking.
+# input_device = 1             # Numbers from: python -m sounddevice
+# output_device = 3
