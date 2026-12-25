@@ -1,8 +1,9 @@
 # Houndmind
 
 The mind of a home robot dog: he talks, acts through a small set of tools, drafts messages, and hands bigger jobs to a
-Claude agent that works in the background. The body is simulated for now. His character and name ("Rivet") are original;
-change the name in `config.toml` and the character in `houndmind/persona.py`.
+Claude agent that works in the background. The body is simulated for now. He is
+called K9, and his personality is an original one. Change the name in `config.toml` and the personality in
+`houndmind/persona.py`.
 
 ## Set up (Windows, PowerShell)
 
@@ -23,10 +24,10 @@ account" in Windows. Never put it in `config.toml`. The first voice start downlo
 
 ## Things to try
 
-- "Rivet, go to the kitchen."
-- "Rivet, remember that Sam likes tea."
-- "Rivet, tell Sam dinner is at seven." Add Sam under `[contacts]` first.
-- "Rivet, start a new project: a web page that shows a clock." Then "How is the project going?"
+- "K9, go to the kitchen."
+- "K9, remember that Sam likes tea."
+- "K9, tell Sam dinner is at seven." Add Sam under `[contacts]` first.
+- "K9, start a new project: a web page that shows a clock." Then "How is the project going?"
 - "Stop."
 
 In voice mode, say his name first. For a few seconds after he speaks you can leave it out.

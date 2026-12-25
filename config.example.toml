@@ -1,10 +1,10 @@
 # Copy this file to config.toml and edit it. config.toml is not committed.
 
 [robot]
-name = "Rivet"          # Also the word he listens for in voice mode.
+name = "K9"             # Also the word he listens for in voice mode.
 owner = "boss"          # What he calls you.
 # Other spellings speech recognition produces for the name, if any.
-name_aliases = ["rivit", "rivets", "ribbit"]
+name_aliases = ["K-9", "K 9", "K nine", "K-nine", "canine"]
 
 [models]
 chat = "claude-haiku-5-5"      # Everyday talk. Fast.

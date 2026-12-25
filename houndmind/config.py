@@ -10,9 +10,9 @@ from typing import Any
 
 @dataclass
 class Robot:
-    name: str = "Rivet"
+    name: str = "K9"
     owner: str = "boss"
-    name_aliases: list[str] = field(default_factory=lambda: ["rivit", "rivets", "ribbit"])
+    name_aliases: list[str] = field(default_factory=lambda: ["K-9", "K 9", "K nine", "K-nine", "canine"])
 
 
 @dataclass
