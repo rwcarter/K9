@@ -16,10 +16,18 @@ class Robot:
 
 
 @dataclass
-class Models:
-    chat: str = "claude-haiku-5-5"
-    deep: str = "claude-opus-5-6"
-    project: str = "claude-opus-5-6"
+class Local:
+    model: str = "qwen3.5:4b"
+    url: str = "http://localhost:11434"
+    context_tokens: int = 8192
+    keep_loaded: str = "30m"
+    timeout_seconds: float = 120.0
+
+
+@dataclass
+class Claude:
+    question_model: str = "claude-opus-5-6"
+    project_model: str = "claude-opus-5-6"
 
 
 @dataclass
@@ -50,6 +58,16 @@ class Messages:
 
 
 @dataclass
+class Email:
+    server: str = ""
+    port: int = 587
+    address: str = ""
+    username: str = ""
+    sender_name: str = ""
+    subject: str = ""
+
+
+@dataclass
 class Voice:
     speech_model: str = "base.en"
     voice: str = "en_GB-alan-medium"
@@ -63,10 +81,12 @@ class Voice:
 @dataclass
 class Config:
     robot: Robot = field(default_factory=Robot)
-    models: Models = field(default_factory=Models)
+    local: Local = field(default_factory=Local)
+    claude: Claude = field(default_factory=Claude)
     projects: Projects = field(default_factory=Projects)
     body: BodySettings = field(default_factory=BodySettings)
     messages: Messages = field(default_factory=Messages)
+    email: Email = field(default_factory=Email)
     voice: Voice = field(default_factory=Voice)
     contacts: dict[str, str] = field(default_factory=dict)
     data_dir: Path = Path("data")
@@ -74,10 +94,12 @@ class Config:
 
 SECTIONS = {
     "robot": Robot,
-    "models": Models,
+    "local": Local,
+    "claude": Claude,
     "projects": Projects,
     "body": BodySettings,
     "messages": Messages,
+    "email": Email,
     "voice": Voice,
 }
 
@@ -90,6 +112,8 @@ def load(path: Path) -> Config:
         if section == "contacts":
             config.contacts = {str(k): str(v) for k, v in values.items()}
             continue
+        if section == "models":
+            raise ValueError(f"{path.name}: [models] was replaced by [local] and [claude]. See config.example.toml")
         if section not in SECTIONS:
             raise ValueError(f"{path.name}: unknown section [{section}]")
         cls = SECTIONS[section]

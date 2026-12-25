@@ -1,9 +1,8 @@
 import asyncio
 import contextlib
 
-import anthropic
 import pytest
-from fake_claude import FakeClaude
+from fake_models import FakeClaude, FakeOllama
 
 from houndmind.app import Robot
 from houndmind.config import Config
@@ -64,12 +63,22 @@ def config(tmp_path):
 
 
 @pytest.fixture
-async def robot(claude, config):
-    async with anthropic.AsyncAnthropic(api_key="test", base_url=claude.url, max_retries=0) as client:
-        robot = Robot(config, Recorder(), client, RecordingMessenger())
-        task = asyncio.create_task(robot.run())
-        await asyncio.sleep(0)
-        yield robot
-        task.cancel()
-        with contextlib.suppress(asyncio.CancelledError):
-            await task
+def ollama(config):
+    fake = FakeOllama()
+    config.local.url = fake.url
+    yield fake
+    fake.close()
+
+
+@pytest.fixture
+async def robot(ollama, claude, config, monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_BASE_URL", claude.url)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test")
+    robot = Robot(config, Recorder(), messenger=RecordingMessenger())
+    robot.sent = robot.mind.toolbox.messenger.sent
+    task = asyncio.create_task(robot.run())
+    await asyncio.sleep(0)
+    yield robot
+    task.cancel()
+    with contextlib.suppress(asyncio.CancelledError):
+        await task

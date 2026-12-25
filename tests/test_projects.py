@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 from conftest import until
-from fake_claude import call, text
+from fake_models import call, text
 
 from houndmind import projects
 from houndmind.projects import ProjectManager, outside
@@ -18,7 +18,7 @@ def manager(config, claude, monkeypatch, tmp_path):
     monkeypatch.setenv("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "1")
     monkeypatch.setattr(projects, "shell_allowed", lambda: False)  # As on Windows.
     news = []
-    manager = ProjectManager(config.projects, config.models.project, config.data_dir, lambda t, a: news.append(t))
+    manager = ProjectManager(config.projects, config.claude.project_model, config.data_dir, lambda t, a: news.append(t))
     manager.news = news
     return manager
 

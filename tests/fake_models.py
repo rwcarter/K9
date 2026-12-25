@@ -1,4 +1,4 @@
-"""A stand-in for the Claude API, so tests cost nothing and need no key."""
+"""Stand-ins for the Claude API and for Ollama, so tests cost nothing and need no key or model."""
 
 from __future__ import annotations
 
@@ -88,6 +88,55 @@ class FakeClaude:
                 events.append({"type": "message_stop"})
                 data = "".join(f"event: {e['type']}\ndata: {json.dumps(e)}\n\n" for e in events)
                 self.reply(200, data.encode(), "text/event-stream")
+
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.url = f"http://127.0.0.1:{self.server.server_port}"
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def close(self) -> None:
+        self.hold.set()
+        self.server.shutdown()
+        self.server.server_close()
+
+
+class FakeOllama:
+    """Answers each /api/chat request with the next scripted list of text and tool calls."""
+
+    def __init__(self) -> None:
+        self.script: list[Any] = []
+        self.requests: list[dict[str, Any]] = []
+        self.details: dict[str, Any] = {"capabilities": ["completion", "tools"]}
+        self.hold = threading.Event()
+        self.hold.set()
+        fake = self
+
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *args: Any) -> None:
+                pass
+
+            def do_POST(self) -> None:
+                body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                if self.path == "/api/show":
+                    lines = [fake.details]
+                else:
+                    fake.requests.append(body)
+                    step = fake.script.pop(0) if fake.script else [text("Done.")]
+                    fake.hold.wait(10)
+                    lines = []
+                    for block in step:
+                        if block["type"] == "text":
+                            parts = [block["text"][i : i + 7] for i in range(0, len(block["text"]), 7)]
+                            lines += [{"message": {"role": "assistant", "content": part}} for part in parts]
+                        else:
+                            function = {"name": block["name"], "arguments": block["input"]}
+                            lines.append({"message": {"content": "", "tool_calls": [{"function": function}]}})
+                    lines.append({"message": {"content": ""}, "done": True, "done_reason": "stop"})
+                data = "".join(json.dumps(line) + "\n" for line in lines).encode()
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                with contextlib.suppress(ConnectionError):
+                    self.wfile.write(data)
 
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self.url = f"http://127.0.0.1:{self.server.server_port}"

@@ -1,66 +1,98 @@
 # Houndmind
 
-The mind of a home robot dog: he talks, acts through a small set of tools, drafts messages, and hands bigger jobs to a
-Claude agent that works in the background. The body is simulated for now. He is
-called K9, and his personality is an original one. Change the name in `config.toml` and the personality in
-`houndmind/persona.py`.
+The mind of a home robot dog called K9. He talks, moves, remembers, sends email, and hands bigger jobs to a Claude agent
+that works in the background. The body is simulated for now. His personality is an original one: edit it in
+`houndmind/persona.py`, and his name in `config.toml`.
+
+**He thinks inside your house.** Everyday conversation runs on a model on your own PC. Something leaves only when you
+ask for it, and only after he has read out what would be sent and you have said yes.
 
 ## Set up (Windows, PowerShell)
 
-You need Python 3.11 to 3.13 and a Claude API key from https://platform.claude.com. Set a monthly spending limit there too.
+1. Install Python 3.11 to 3.13, and [Ollama](https://ollama.com/download).
+2. Turn off Ollama's cloud features, download a model, and quit and reopen Ollama:
 
-```powershell
-py -m venv .venv
-.venv\Scripts\Activate.ps1
-pip install -e .[voice,dev]
-copy config.example.toml config.toml
-$env:ANTHROPIC_API_KEY = "your key"
-python -m houndmind            # typing
-python -m houndmind --voice    # microphone and speakers
-```
+   ```powershell
+   setx OLLAMA_NO_CLOUD 1
+   ollama pull qwen3.5:4b
+   ```
 
-The key set this way lasts until you close the window. To keep it, add it under "Edit environment variables for your
-account" in Windows. Never put it in `config.toml`. The first voice start downloads about 200 MB.
+3. In the folder with this file:
+
+   ```powershell
+   py -m venv .venv
+   .venv\Scripts\Activate.ps1
+   pip install -e .[voice,dev]
+   copy config.example.toml config.toml
+   python -m houndmind            # typing
+   python -m houndmind --voice    # microphone and speakers
+   ```
+
+The model needs about 4 GB of graphics memory. With 12 GB or more, try `qwen3.5:9b`: pull it, then change `model` under
+`[local]`. It also runs without a graphics card, only slower. The first voice start downloads about 200 MB.
+
+### For questions to Claude and projects
+
+Get an API key at https://platform.claude.com, set a monthly spending limit there, and add the key as
+`ANTHROPIC_API_KEY` under "Edit environment variables for your account" in Windows. Everything else works without it.
+
+### For email
+
+In `config.toml`, set `service = "email"`, fill in `[email]`, and add people under `[contacts]`. Put the password in an
+environment variable called `ROBOT_EMAIL_PASSWORD`. Gmail and some others need an "app password" here, not your normal
+one. Until you do this he only practises, and saves messages to `data/outbox.jsonl`.
 
 ## Things to try
 
 - "K9, go to the kitchen."
 - "K9, remember that Sam likes tea."
+- "K9, ask Claude what the weather is tomorrow."
 - "K9, tell Sam dinner is at seven." Add Sam under `[contacts]` first.
 - "K9, start a new project: a web page that shows a clock." Then "How is the project going?"
 - "Stop."
 
 In voice mode, say his name first. For a few seconds after he speaks you can leave it out.
 
+## What leaves the house
+
+| What | When | What is sent, and to whom |
+| --- | --- | --- |
+| Conversation, stored facts, rooms, sound | Never | |
+| Email | You ask, hear it and say yes | The words read out, to that person through your email provider |
+| Question to Claude | You ask, hear it and say yes | The question read out, to Anthropic. Claude may search the web with it |
+| Project | You ask, hear it and say yes | The brief read out, then whatever is in that project's folder as it works, plus the folder's path and basic facts about the PC (its Windows version and a random ID), to Anthropic. The agent may search the web |
+| Downloads | Setup, and the first voice start | Nothing about you beyond an ordinary download |
+
+The program enforces this, not the model: tools that reach outside can only make a proposal, and `gate.py` holds it until
+you answer. Two limits to know: he does not recognise voices, so anyone in the room can say yes, and if you ask him to
+include something private he will, so listen to what he reads out. The model address must be this PC or another on your
+home network, and models that Ollama runs in its cloud are refused. Ollama itself checks for updates.
+
 ## How it works
 
 | File | Job |
 | --- | --- |
 | `app.py` | Decides who gets each thing that is heard |
-| `mind.py` | The conversation with Claude; hard questions go to a larger model with web search |
+| `mind.py`, `local.py` | Conversation, with the local model |
 | `tools.py` | Everything he can do |
+| `gate.py` | Holds anything bound for outside until you say yes |
+| `messaging.py`, `claude.py`, `projects.py` | The three ways out: email, questions, projects |
 | `body.py` | The simulated body. A real chassis replaces this class |
-| `messaging.py` | Drafts, confirmation and sending |
-| `projects.py` | Background Claude agents |
 | `voice.py` | Speech recognition and voice, both on this PC |
-| `phrases.py` | "Stop", "yes" and "no", understood without Claude |
+| `phrases.py` | "Stop", "yes" and "no", understood without any model |
 
-## Limits he works under
+## Other limits
 
-- **Stop** never waits for Claude. It halts the body, silences him and throws away any unsent message. It does not
-  cancel background projects; ask him to do that. With speakers he cannot hear you while he is talking, so use
-  headphones and set `headphones = true`, or wait for the sentence to end. This is a convenience, not a safety device: a
-  real robot also needs a physical stop button.
-- **Messages** are read out word for word and sent only after a clear "yes". The program enforces this, not Claude. He
-  does not recognise voices, so anyone in the room can say yes.
+- **Stop** never waits for a model. It halts the body, silences him and drops anything waiting for a yes. It does not
+  cancel projects; ask him to do that. With speakers he cannot hear you while he is talking, so use headphones and set
+  `headphones = true`, or wait for the sentence to end. This is a convenience, not a safety device: a real robot also
+  needs a physical stop button.
 - **Projects** each get a folder in `~/robot-projects`. The agent's file tools cannot read or write outside it. On
   Windows it cannot run commands, because there is no sandbox for them there, so code it writes has not been run. On
   Linux, macOS or WSL it can, inside a sandbox. A run stops at about `max_budget_usd` (an estimate, so it can go
   slightly over).
-- **Events** such as a finished project let him speak, but not start new actions.
-- **Privacy:** audio stays on this PC. The words he accepts, his stored facts and room state go to Claude.
-  His data is in `data/`.
+- **The local model is small.** It will sometimes misunderstand or be wrong. For anything that matters, ask Claude.
 
 ## Tests
 
-`python -m pytest` uses a stand-in for Claude, so it is free and needs no key.
+`python -m pytest` uses stand-ins for the models, so it is free and needs no key.

@@ -6,10 +6,17 @@ owner = "boss"          # What he calls you.
 # Other spellings speech recognition produces for the name, if any.
 name_aliases = ["K-9", "K 9", "K nine", "K-nine", "canine"]
 
-[models]
-chat = "claude-haiku-5-5"      # Everyday talk. Fast.
-deep = "claude-opus-5-6"       # Hard questions and web lookups.
-project = "claude-opus-5-6"    # Background projects.
+# Everyday talk. Runs in your house, through Ollama. Addresses outside the house are refused.
+[local]
+model = "qwen3.5:4b"           # Must be downloaded first: ollama pull qwen3.5:4b
+url = "http://localhost:11434" # Or another PC at home, by number, such as http://192.168.1.20:11434
+context_tokens = 8192          # More remembers longer conversations but needs more graphics memory.
+keep_loaded = "30m"            # How long the model stays in memory after you last spoke.
+
+# Used only when you ask for it and say yes to what will be sent.
+[claude]
+question_model = "claude-opus-5-6"
+project_model = "claude-opus-5-6"
 
 [projects]
 root = "~/robot-projects"      # Each project gets its own folder in here.
@@ -23,8 +30,17 @@ start_room = "study"
 seconds_per_room = 4
 
 [messages]
-service = "dry-run"            # Practice mode: nothing leaves the PC.
-confirm_seconds = 60           # An unanswered message is thrown away after this.
+service = "dry-run"            # "dry-run" only practises. Change to "email" to really send.
+confirm_seconds = 60           # Anything waiting for a yes is thrown away after this.
+
+# Your own account. The password goes in the ROBOT_EMAIL_PASSWORD environment variable, never in here.
+[email]
+server = ""                    # Such as smtp.gmail.com
+port = 587
+address = ""                   # The address he sends from.
+username = ""                  # Only if it differs from the address.
+sender_name = ""               # Blank uses his name.
+subject = ""                   # Blank uses "Message from K9".
 
 # One line per person he may message.
 [contacts]

@@ -1,14 +1,21 @@
-"""Messages to people. Nothing is sent until the owner has heard it and said yes."""
+"""Sending messages to people. Called only through the gate, after the owner has said yes."""
 
 from __future__ import annotations
 
+import asyncio
 import json
+import os
+import smtplib
+import ssl
 import time
-from dataclasses import dataclass
+from email.message import EmailMessage
+from email.utils import formataddr, formatdate, make_msgid
 from pathlib import Path
 from typing import Protocol
 
-from .config import Config
+from .config import Config, Email
+
+PASSWORD_VARIABLE = "ROBOT_EMAIL_PASSWORD"
 
 
 class Messenger(Protocol):
@@ -28,66 +35,50 @@ class DryRunMessenger:
         record = {"time": time.strftime("%Y-%m-%d %H:%M:%S"), "to": address, "text": text}
         with self.path.open("a", encoding="utf-8") as file:
             file.write(json.dumps(record, ensure_ascii=False) + "\n")
-        return "practice mode, so it was saved to the outbox file and not really sent"
+        return "practice mode, so it was saved on this PC and not really sent"
+
+
+class EmailMessenger:
+    """Sends through your own email account, always over an encrypted connection."""
+
+    def __init__(self, settings: Email, robot_name: str) -> None:
+        if not settings.server or not settings.address:
+            raise ValueError("Fill in server and address under [email] to send email.")
+        self.settings = settings
+        self.sender = settings.sender_name or robot_name
+        self.subject = settings.subject or f"Message from {robot_name}"
+
+    async def send(self, address: str, text: str) -> str:
+        password = os.environ.get(PASSWORD_VARIABLE)
+        if not password:
+            raise ValueError(f"{PASSWORD_VARIABLE} is not set.")
+        message = EmailMessage()
+        message["From"] = formataddr((self.sender, self.settings.address))
+        message["To"] = address
+        message["Subject"] = self.subject
+        message["Date"] = formatdate(localtime=True)
+        message["Message-ID"] = make_msgid(domain=self.settings.address.rpartition("@")[2])
+        message.set_content(text)
+        await asyncio.to_thread(self._deliver, message, password)
+        return "sent"
+
+    def _deliver(self, message: EmailMessage, password: str) -> None:
+        s, secure = self.settings, ssl.create_default_context()
+        # A fixed local name, because smtplib otherwise tells the server this PC's name.
+        if s.port == 465:
+            link: smtplib.SMTP = smtplib.SMTP_SSL(s.server, s.port, local_hostname="localhost", timeout=30, context=secure)
+        else:
+            link = smtplib.SMTP(s.server, s.port, local_hostname="localhost", timeout=30)
+        with link:
+            if s.port != 465:
+                link.starttls(context=secure)
+            link.login(s.username or s.address, password)
+            link.send_message(message)
 
 
 def make_messenger(config: Config) -> Messenger:
     if config.messages.service == "dry-run":
         return DryRunMessenger(config.data_dir / "outbox.jsonl")
-    raise ValueError(f"Unknown message service {config.messages.service!r}. Available: dry-run")
-
-
-@dataclass(frozen=True)
-class Draft:
-    person: str
-    address: str
-    text: str
-    expires: float
-
-    def read_back(self) -> str:
-        return f"Message to {self.person}: {self.text.rstrip('.!?')}. Shall I send it?"
-
-
-class Outbox:
-    """Holds at most one draft. The model can fill it; only confirm() can send it."""
-
-    def __init__(self, config: Config, messenger: Messenger) -> None:
-        self.contacts = config.contacts
-        self.confirm_seconds = config.messages.confirm_seconds
-        self.messenger = messenger
-        self._draft: Draft | None = None
-
-    def draft(self, person: str, text: str) -> Draft:
-        text = " ".join(text.split())
-        if not text:
-            raise ValueError("The message is empty.")
-        matches = [name for name in self.contacts if name.casefold() == person.strip().casefold()]
-        if not matches:
-            known = ", ".join(sorted(self.contacts)) or "nobody yet"
-            raise ValueError(f"No contact called {person!r}. Known contacts: {known}. Add people in config.toml.")
-        name = matches[0]
-        self._draft = Draft(name, self.contacts[name], text, time.monotonic() + self.confirm_seconds)
-        return self._draft
-
-    @property
-    def pending(self) -> Draft | None:
-        if self._draft and time.monotonic() > self._draft.expires:
-            self._draft = None
-        return self._draft
-
-    def restart_clock(self) -> None:
-        """Count the time to answer from the end of the read-back, not from the drafting."""
-        if self._draft:
-            d = self._draft
-            self._draft = Draft(d.person, d.address, d.text, time.monotonic() + self.confirm_seconds)
-
-    def discard(self) -> None:
-        self._draft = None
-
-    async def confirm(self) -> str:
-        """Send the draft that was read out. It is cleared first, so one yes can never send twice."""
-        draft = self.pending
-        if draft is None:
-            raise ValueError("There is no message waiting.")
-        self._draft = None
-        return await self.messenger.send(draft.address, draft.text)
+    if config.messages.service == "email":
+        return EmailMessenger(config.email, config.robot.name)
+    raise ValueError(f"Unknown message service {config.messages.service!r}. Available: dry-run, email")

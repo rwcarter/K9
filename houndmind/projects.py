@@ -102,6 +102,8 @@ def agent_options(settings: Projects, model: str, folder: Path, resume: str | No
         }
         if shell
         else None,
+        # Only the work itself goes to Claude: no usage statistics, error reports or update checks.
+        env={"CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1"},
         max_turns=settings.max_turns,
         max_budget_usd=settings.max_budget_usd,
         resume=resume,
@@ -150,13 +152,13 @@ class ProjectManager:
     def running(self) -> list[Project]:
         return [p for p in self.projects.values() if p.status == "running"]
 
-    def _check_room(self) -> None:
+    def check_room(self) -> None:
         if len(self.running()) >= self.settings.max_running:
             titles = ", ".join(p.title for p in self.running())
             raise ValueError(f"Already running the maximum of {self.settings.max_running} projects: {titles}.")
 
     def start(self, title: str, brief: str) -> Project:
-        self._check_room()
+        self.check_room()
         base = re.sub(r"[^a-z0-9]+", "-", title.casefold()).strip("-")[:40] or "project"
         # The prefix also keeps clear of names Windows reserves, such as "con".
         base, number = f"p-{base}", 1
@@ -171,11 +173,15 @@ class ProjectManager:
         self._launch(project, brief)
         return project
 
-    def continue_(self, id: str, instruction: str) -> Project:
+    def ready_to_continue(self, id: str) -> Project:
         project = self._find(id)
         if project.status == "running":
             raise ValueError(f"{project.title} is still running. Wait for it to finish, or cancel it first.")
-        self._check_room()
+        self.check_room()
+        return project
+
+    def continue_(self, id: str, instruction: str) -> Project:
+        project = self.ready_to_continue(id)
         project.status, project.report = "running", ""
         self._launch(project, instruction)
         return project
@@ -245,4 +251,4 @@ class ProjectManager:
         project.status = "failed" if failure else "finished"
         project.report = failure[:600] if failure else (result.result or "")[:2000] if result else ""
         self._save()
-        self.notify(f"Project {project.title!r} (id {project.id}) has {project.status}. Report: {project.report}", True)
+        self.notify(f"Project {project.title} has {project.status}. {project.report}", True)

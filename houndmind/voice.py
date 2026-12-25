@@ -1,4 +1,4 @@
-"""Ears and voice. Speech is recognised on this computer; only the resulting words go to Claude.
+"""Ears and voice, both on this computer. Sound never leaves it.
 
 Audio is cut into utterances with a voice detector, turned into text by Whisper, and passed on only if it starts with
 the robot's name, or comes just after he has spoken. Everything else is discarded.
@@ -93,7 +93,12 @@ class Speaker:
 class Recogniser:
     def __init__(self, config: Config) -> None:
         print(f"Loading speech recognition ({config.voice.speech_model})...")
-        self.model = WhisperModel(config.voice.speech_model, device="cpu", compute_type="int8")
+        kind = dict(device="cpu", compute_type="int8")
+        try:  # Use the copy on disk without contacting the internet, which happens only for the first download.
+            self.model = WhisperModel(config.voice.speech_model, local_files_only=True, **kind)
+        except Exception:
+            print("Downloading it (once)...")
+            self.model = WhisperModel(config.voice.speech_model, **kind)
         # A sentence works better than Whisper's "hotwords" setting, which made it leave the name out.
         self.hint = f"A person is talking to a robot dog named {config.robot.name}."
 
