@@ -70,10 +70,10 @@ class Email:
 @dataclass
 class Voice:
     speech_model: str = "base.en"
-    voice: str = "en_GB-alan-medium"
-    robot_effect: float = 0.35
-    pitch: float = 1.12
-    speed: float = 1.05
+    voice: str = "en_GB-northern_english_male-medium"
+    robot_effect: float = 0.1
+    pitch: float = 1.3
+    speed: float = 1.0
     follow_up_seconds: float = 8.0
     headphones: bool = False
     input_device: int | str | None = None

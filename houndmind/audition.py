@@ -15,9 +15,9 @@ from .voice import Speaker
 
 LINE = "Affirmative, I am ready. Battery is at ninety percent. Shall I patrol the hall?"
 VARIANTS = {  # pitch, speed, robot_effect
-    "1-as-before": (1.0, 1.0, 0.35),
-    "2-default": (1.12, 1.05, 0.35),
-    "3-higher": (1.25, 1.05, 0.35),
+    "1-default": (1.3, 1.0, 0.1),
+    "2-natural": (1.0, 1.0, 0.0),
+    "3-lower": (1.12, 1.05, 0.35),
     "4-crisp": (1.18, 1.15, 0.2),
     "5-metallic": (1.15, 1.0, 0.6),
 }
