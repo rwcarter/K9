@@ -23,8 +23,8 @@ def run(*command: str) -> bool:
 
 
 def main() -> None:
-    if not (3, 11) <= sys.version_info[:2] <= (3, 13):
-        sys.exit("K9 needs Python 3.11 to 3.13. Get it from https://www.python.org/downloads/")
+    if not (3, 11) <= sys.version_info[:2] <= (3, 14):
+        sys.exit(f"K9 needs Python 3.11 to 3.14, but this is {sys.version.split()[0]} ({sys.executable}).")
     if not PYTHON.exists() and not run(sys.executable, "-m", "venv", str(HERE / ".venv")):
         sys.exit("Could not make the .venv folder.")
     if not run(str(PYTHON), "-m", "pip", "install", "-e", ".[voice]"):

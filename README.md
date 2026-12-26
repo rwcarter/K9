@@ -9,7 +9,7 @@ ask for it, and only after he has read out what would be sent and you have said 
 
 ## Set up (Windows, PowerShell)
 
-1. Install Python 3.11 to 3.13, and [Ollama](https://ollama.com/download).
+1. Install Python 3.11 to 3.14, and [Ollama](https://ollama.com/download).
 2. Turn off Ollama's cloud features, download a model, and quit and reopen Ollama:
 
    ```powershell
