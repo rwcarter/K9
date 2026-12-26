@@ -19,6 +19,7 @@ import sounddevice as sd
 import webrtcvad
 from faster_whisper import WhisperModel
 from piper_tts import PiperVoice
+from piper_tts.config import SynthesisConfig
 from piper_tts.download_voices import download_voice
 
 from .config import Config
@@ -70,6 +71,14 @@ def robot_effect(audio: np.ndarray, rate: int, amount: float) -> np.ndarray:
     return (mixed / max(peak, 1.0)).astype(np.float32)
 
 
+def raise_pitch(audio: np.ndarray, pitch: float) -> np.ndarray:
+    """Play the sound `pitch` times faster: higher and shorter. The voice is made longer beforehand to make up."""
+    if pitch == 1.0 or len(audio) < 2:
+        return audio
+    at = np.arange(0, len(audio), pitch)
+    return np.interp(at, np.arange(len(audio)), audio).astype(np.float32)
+
+
 class Speaker:
     def __init__(self, config: Config) -> None:
         folder = config.data_dir / "voices"
@@ -80,14 +89,17 @@ class Speaker:
             download_voice(config.voice.voice, folder)
         self.voice = PiperVoice.load(model)
         self.amount = config.voice.robot_effect
+        self.pitch = config.voice.pitch
+        self.speed = config.voice.speed
 
     def make(self, text: str) -> tuple[np.ndarray, int]:
-        chunks = list(self.voice.synthesize(text))
+        length = getattr(self.voice.config, "length_scale", 1.0) * self.pitch / self.speed
+        chunks = list(self.voice.synthesize(text, syn_config=SynthesisConfig(length_scale=length)))
         if not chunks:
             return np.zeros(0, np.float32), RATE
         rate = chunks[0].sample_rate
         audio = np.concatenate([c.audio_float_array for c in chunks]).astype(np.float32)
-        return robot_effect(audio, rate, self.amount), rate
+        return robot_effect(raise_pitch(audio, self.pitch), rate, self.amount), rate
 
 
 class Recogniser:

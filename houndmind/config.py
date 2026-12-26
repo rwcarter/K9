@@ -72,6 +72,8 @@ class Voice:
     speech_model: str = "base.en"
     voice: str = "en_GB-alan-medium"
     robot_effect: float = 0.35
+    pitch: float = 1.12
+    speed: float = 1.05
     follow_up_seconds: float = 8.0
     headphones: bool = False
     input_device: int | str | None = None
@@ -123,4 +125,6 @@ def load(path: Path) -> Config:
         setattr(config, section, cls(**values))
     if config.body.start_room not in config.body.rooms:
         raise ValueError(f"{path.name}: start_room must be one of rooms")
+    if not (0.5 <= config.voice.pitch <= 2.0 and 0.5 <= config.voice.speed <= 2.0):
+        raise ValueError(f"{path.name}: [voice] pitch and speed must be between 0.5 and 2.0")
     return config

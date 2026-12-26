@@ -17,6 +17,11 @@ ask for it, and only after he has read out what would be sent and you have said 
    ollama pull qwen3.5:4b
    ```
 
+**Short way:** after step 1, double-click `setup.bat`. It does steps 2 and 3, asking before it changes anything outside
+this folder. Then double-click `talk.bat` to speak to him, or `type.bat` to type.
+
+**By hand:**
+
 3. In the folder with this file:
 
    ```powershell
@@ -64,6 +69,16 @@ Get an API key at https://platform.claude.com, set a monthly spending limit ther
 In `config.toml`, set `service = "email"`, fill in `[email]`, and add people under `[contacts]`. Put the password in an
 environment variable called `ROBOT_EMAIL_PASSWORD`. Gmail and some others need an "app password" here, not your normal
 one. Until you do this he only practises, and saves messages to `data/outbox.jsonl`.
+
+## His voice
+
+`pitch`, `speed` and `robot_effect` under `[voice]` shape it. `python -m houndmind.audition` says one line several ways,
+saves each as a sound file in `data/audition`, and prints the settings for each. Copy the ones you like into `config.toml`.
+
+## First test of a wheeled base
+
+For a Waveshare UGV02 plugged in by USB. This is not yet connected to his mind. **Put it on a block, wheels off the
+floor.** Then `pip install -e .[rover]` and `python -m houndmind.chassis COM5`, using the port Device Manager shows.
 
 ## Things to try
 
