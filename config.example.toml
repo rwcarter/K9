@@ -48,8 +48,10 @@ subject = ""                   # Blank uses "Message from K9".
 
 [voice]
 speech_model = "base.en"       # tiny.en is faster, small.en is more accurate.
-voice = "en_GB-alan-medium"    # Any Piper voice name.
-robot_effect = 0.35            # 0 is a natural voice, 1 is very metallic.
+voice = "en_GB-northern_english_male-medium"  # Any Piper voice name.
+robot_effect = 0.1             # 0 is a natural voice, 1 is very metallic.
+pitch = 1.3                    # Above 1 is higher, below 1 is lower. 1 leaves the voice as it was.
+speed = 1.0                    # Above 1 talks faster. To compare settings: python -m houndmind.audition
 follow_up_seconds = 8          # After he speaks, reply without saying his name.
 headphones = false             # true lets "stop" be heard while he is talking.
 # input_device = 1             # Numbers from: python -m sounddevice
